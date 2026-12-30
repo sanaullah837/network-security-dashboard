@@ -11,7 +11,7 @@ from detector import detect
 from log_parser import parse_log
 from recommendations import recommend
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="public/static")
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 
 
