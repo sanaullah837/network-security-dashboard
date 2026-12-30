@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network Security Monitoring Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>AI-Powered Network Security Monitoring Dashboard</h1>
+      <p>Upload network logs and review suspicious activity.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="summary" aria-label="Alerts by severity">
+      {% for level in ['High', 'Medium', 'Low'] %}
+        <div class="stat {{ level|lower }}">
+          <strong>{{ counts[level] }}</strong>
+          <span>{{ level }} severity alerts</span>
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="panel">
+      <h2>Upload network logs</h2>
+      <p class="hint">CSV or TXT, up to 4 MB. Columns: timestamp, source_ip,
+        destination_ip, destination_port, event_type, status, username.</p>
+      {% if error %}
+        <p class="message error" role="alert">{{ error }}</p>
+      {% endif %}
+      {% if upload %}
+        <p class="message success" role="status">
+          {{ upload.filename }}: {{ upload.entries }} log entries analyzed,
+          {{ upload.alerts }} new alerts added.
+        </p>
+      {% endif %}
+      <form action="{{ url_for('upload_file') }}" method="post"
+            enctype="multipart/form-data">
+        <input type="file" name="log_file" accept=".csv,.txt" required
+               aria-label="Log file">
+        <button type="submit">Upload log file</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Alert history</h2>
+      {% for alert in alerts %}
+        <article class="alert {{ alert.severity|lower }}" id="alert-{{ alert.id }}">
+          <div class="alert-head">
+            <span class="badge">{{ alert.severity }}</span>
+            <h3>{{ alert.alert_type }}</h3>
+            <time>{{ alert.detected_at.strftime('%d %b %Y, %I:%M %p') }} PKT</time>
+          </div>
+          <p class="meta">Source IP <b>{{ alert.source_ip }}</b>
+            in file {{ alert.filename }}</p>
+          <p>{{ alert.description }}</p>
+          <h4>How to investigate</h4>
+          <ol>
+            {% for step in alert.steps %}<li>{{ step }}</li>{% endfor %}
+          </ol>
+          {% if alert.ai_explanation %}
+            <h4>AI explanation</h4>
+            <p>{{ alert.ai_explanation }}</p>
+          {% else %}
+            <form action="{{ url_for('explain', alert_id=alert.id) }}" method="post"
+                  style="display:block; margin:12px 0 0; padding:0; border:0; background:none;">
+              <button type="submit">Explain with AI</button>
+            </form>
+          {% endif %}
+        </article>
+      {% else %}
+        <p class="panel hint">No alerts yet. Upload a log file to start.</p>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>
